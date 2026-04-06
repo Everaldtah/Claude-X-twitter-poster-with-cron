@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude X Twitter Bot</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #e7e9ea;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 40px 0 30px;
+      border-bottom: 1px solid #2f3336;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #1d9bf0, #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #71767b;
+      font-size: 15px;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: #16181c;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      border: 1px solid #2f3336;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f44;
+    }
+
+    .status-dot.connected { background: #00ba7c; }
+
+    .status-text { flex: 1; font-size: 14px; }
+    .status-username { color: #1d9bf0; font-weight: 600; }
+
+    .card {
+      background: #16181c;
+      border: 1px solid #2f3336;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: #71767b;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 14px;
+      background: #0a0a0a;
+      border: 1px solid #2f3336;
+      border-radius: 8px;
+      color: #e7e9ea;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #1d9bf0;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border-radius: 9999px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #1d9bf0;
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #1a8cd8; }
+
+    .btn-danger {
+      background: transparent;
+      color: #f4212e;
+      border: 1px solid #67070f;
+    }
+
+    .btn-danger:hover { background: #67070f33; }
+
+    .btn-secondary {
+      background: transparent;
+      color: #1d9bf0;
+      border: 1px solid #1d9bf0;
+    }
+
+    .btn-secondary:hover { background: #1d9bf022; }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: #0a0a0a;
+      border: 1px solid #2f3336;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 28px;
+      font-weight: 800;
+      color: #1d9bf0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #71767b;
+      margin-top: 4px;
+    }
+
+    .tweet-list {
+      list-style: none;
+    }
+
+    .tweet-item {
+      padding: 16px 0;
+      border-bottom: 1px solid #2f3336;
+    }
+
+    .tweet-item:last-child { border-bottom: none; }
+
+    .tweet-content {
+      font-size: 15px;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .tweet-meta {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      color: #71767b;
+    }
+
+    .tweet-status {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .tweet-status.posted { background: #00ba7c22; color: #00ba7c; }
+    .tweet-status.failed { background: #f4212e22; color: #f4212e; }
+    .tweet-status.pending { background: #ffd40022; color: #ffd400; }
+
+    .schedule-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+    }
+
+    .schedule-slot {
+      background: #0a0a0a;
+      border: 1px solid #2f3336;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .schedule-time {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1d9bf0;
+    }
+
+    .schedule-count {
+      font-size: 12px;
+      color: #71767b;
+      margin-top: 2px;
+    }
+
+    .manual-tweet-area {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px 14px;
+      background: #0a0a0a;
+      border: 1px solid #2f3336;
+      border-radius: 12px;
+      color: #e7e9ea;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+
+    .manual-tweet-area:focus {
+      outline: none;
+      border-color: #1d9bf0;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 13px;
+      color: #71767b;
+      margin-bottom: 12px;
+    }
+
+    .char-count.over { color: #f4212e; }
+
+    .preview-list {
+      list-style: none;
+      margin-top: 16px;
+    }
+
+    .preview-item {
+      background: #0a0a0a;
+      border: 1px solid #2f3336;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #71767b;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #2f3336;
+      border-top-color: #1d9bf0;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .alert-error {
+      background: #f4212e22;
+      color: #f4212e;
+      border: 1px solid #67070f;
+    }
+
+    .alert-success {
+      background: #00ba7c22;
+      color: #00ba7c;
+      border: 1px solid #00ba7c44;
+    }
+
+    .hidden { display: none; }
+
+    .info-text {
+      font-size: 13px;
+      color: #71767b;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .info-text a {
+      color: #1d9bf0;
+      text-decoration: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #2f3336;
+    }
+
+    .tab {
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #71767b;
+      background: none;
+      border: none;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      color: #e7e9ea;
+      border-bottom-color: #1d9bf0;
+    }
+
+    .tab:hover { color: #e7e9ea; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Claude X Twitter Bot</h1>
+      <p>AI-powered tweets that go viral - 20 bangers daily on autopilot</p>
+    </header>
+
+    <div id="statusBar" class="status-bar">
+      <div id="statusDot" class="status-dot"></div>
+      <span id="statusText" class="status-text">Checking connection...</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+      <button class="tab" data-tab="credentials" onclick="switchTab('credentials')">X Login</button>
+      <button class="tab" data-tab="compose" onclick="switchTab('compose')">Compose</button>
+      <button class="tab" data-tab="history" onclick="switchTab('history')">History</button>
+    </div>
+
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard" class="tab-content active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div id="statTotal" class="stat-number">-</div>
+          <div class="stat-label">Total Tweets</div>
+        </div>
+        <div class="stat-card">
+          <div id="statPosted" class="stat-number">-</div>
+          <div class="stat-label">Posted Today</div>
+        </div>
+        <div class="stat-card">
+          <div id="statFailed" class="stat-number">-</div>
+          <div class="stat-label">Failed Today</div>
+        </div>
+        <div class="stat-card">
+          <div id="statPending" class="stat-number">-</div>
+          <div class="stat-label">Pending</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Daily Schedule</h2>
+        <p class="info-text">20 AI-generated tweets posted across 5 time slots every day</p>
+        <div class="schedule-info">
+          <div class="schedule-slot">
+            <div class="schedule-time">10 AM</div>
+            <div class="schedule-count">4 tweets</div>
+          </div>
+          <div class="schedule-slot">
+            <div class="schedule-time">2 PM</div>
+            <div class="schedule-count">4 tweets</div>
+          </div>
+          <div class="schedule-slot">
+            <div class="schedule-time">6 PM</div>
+            <div class="schedule-count">4 tweets</div>
+          </div>
+          <div class="schedule-slot">
+            <div class="schedule-time">8 PM</div>
+            <div class="schedule-count">4 tweets</div>
+          </div>
+          <div class="schedule-slot">
+            <div class="schedule-time">12 AM</div>
+            <div class="schedule-count">4 tweets</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Quick Actions</h2>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="triggerBatch()">Post Batch Now</button>
+          <button class="btn btn-secondary" onclick="previewTweets()">Preview AI Tweets</button>
+        </div>
+        <div id="previewArea" class="hidden">
+          <ul id="previewList" class="preview-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Credentials Tab -->
+    <div id="tab-credentials" class="tab-content">
+      <div class="card">
+        <h2>X / Twitter API Credentials</h2>
+        <p class="info-text">
+          Enter your X/Twitter API credentials to allow the bot to post tweets from your account.
+          You need a Twitter Developer account with OAuth 1.0a (Read and Write) enabled.
+          Get your keys at <a href="https://developer.twitter.com/en/portal/dashboard" target="_blank">developer.twitter.com</a>
+        </p>
+
+        <div id="credAlert"></div>
+
+        <div id="credForm">
+          <div class="form-group">
+            <label>API Key (Consumer Key)</label>
+            <input type="text" id="apiKey" placeholder="Enter your API key" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>API Secret (Consumer Secret)</label>
+            <input type="password" id="apiSecret" placeholder="Enter your API secret" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Access Token</label>
+            <input type="text" id="accessToken" placeholder="Enter your access token" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label>Access Token Secret</label>
+            <input type="password" id="accessSecret" placeholder="Enter your access token secret" autocomplete="off">
+          </div>
+          <div class="btn-row">
+            <button id="saveCredBtn" class="btn btn-primary" onclick="saveCredentials()">Connect Account</button>
+            <button id="disconnectBtn" class="btn btn-danger hidden" onclick="disconnectAccount()">Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compose Tab -->
+    <div id="tab-compose" class="tab-content">
+      <div class="card">
+        <h2>Manual Tweet</h2>
+        <p class="info-text">Write and post a tweet directly, or let AI generate one for you</p>
+        <textarea id="tweetText" class="manual-tweet-area" placeholder="What's happening?" maxlength="280"></textarea>
+        <div id="charCount" class="char-count">0 / 280</div>
+        <div id="composeAlert"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="postManualTweet()">Post Tweet</button>
+          <button class="btn btn-secondary" onclick="generateSingleTweet()">AI Generate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="tab-history" class="tab-content">
+      <div class="card">
+        <h2>Tweet History</h2>
+        <div id="tweetHistory">
+          <div class="loading"><span class="spinner"></span>Loading...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab switching
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      document.querySelector(`[data-tab="${name}"]`).classList.add('active');
+      document.getElementById(`tab-${name}`).classList.add('active');
+
+      if (name === 'history') loadHistory();
+      if (name === 'dashboard') loadStats();
+    }
+
+    // Status check
+    async function checkStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const dot = document.getElementById('statusDot');
+        const text = document.getElementById('statusText');
+
+        if (data.configured && data.verified) {
+          dot.classList.add('connected');
+          text.innerHTML = `Connected as <span class="status-username">@${data.username}</span> (${data.name})`;
+          document.getElementById('disconnectBtn').classList.remove('hidden');
+        } else if (data.configured) {
+          dot.classList.remove('connected');
+          text.textContent = `Credentials saved but verification failed: ${data.error || 'Unknown error'}`;
+        } else {
+          dot.classList.remove('connected');
+          text.textContent = 'Not connected - Set up your X credentials to get started';
+        }
+      } catch {
+        document.getElementById('statusText').textContent = 'Unable to reach server';
+      }
+    }
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        document.getElementById('statTotal').textContent = data.totalTweets;
+        document.getElementById('statPosted').textContent = data.postedToday;
+        document.getElementById('statFailed').textContent = data.failedToday;
+        document.getElementById('statPending').textContent = data.pendingToday;
+      } catch {}
+    }
+
+    // Save credentials
+    async function saveCredentials() {
+      const btn = document.getElementById('saveCredBtn');
+      btn.disabled = true;
+      btn.textContent = 'Connecting...';
+
+      const body = {
+        apiKey: document.getElementById('apiKey').value.trim(),
+        apiSecret: document.getElementById('apiSecret').value.trim(),
+        accessToken: document.getElementById('accessToken').value.trim(),
+        accessSecret: document.getElementById('accessSecret').value.trim(),
+      };
+
+      try {
+        const res = await fetch('/api/credentials', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          showAlert('credAlert', `Connected as @${data.username}!`, 'success');
+          checkStatus();
+          // Clear inputs
+          ['apiKey', 'apiSecret', 'accessToken', 'accessSecret'].forEach(
+            id => document.getElementById(id).value = ''
+          );
+        } else {
+          showAlert('credAlert', data.error || 'Failed to save credentials', 'error');
+        }
+      } catch (err) {
+        showAlert('credAlert', 'Network error: ' + err.message, 'error');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Connect Account';
+    }
+
+    // Disconnect
+    async function disconnectAccount() {
+      if (!confirm('Disconnect your X account?')) return;
+      await fetch('/api/credentials', { method: 'DELETE' });
+      checkStatus();
+      document.getElementById('disconnectBtn').classList.add('hidden');
+      showAlert('credAlert', 'Account disconnected', 'success');
+    }
+
+    // Char counter
+    document.getElementById('tweetText').addEventListener('input', function() {
+      const count = this.value.length;
+      const el = document.getElementById('charCount');
+      el.textContent = `${count} / 280`;
+      el.className = count > 280 ? 'char-count over' : 'char-count';
+    });
+
+    // Post manual tweet
+    async function postManualTweet() {
+      const text = document.getElementById('tweetText').value.trim();
+      if (!text) return showAlert('composeAlert', 'Write something first!', 'error');
+      if (text.length > 280) return showAlert('composeAlert', 'Tweet is too long', 'error');
+
+      try {
+        const res = await fetch('/api/tweet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          showAlert('composeAlert', 'Tweet posted!', 'success');
+          document.getElementById('tweetText').value = '';
+          document.getElementById('charCount').textContent = '0 / 280';
+        } else {
+          showAlert('composeAlert', data.error, 'error');
+        }
+      } catch (err) {
+        showAlert('composeAlert', 'Error: ' + err.message, 'error');
+      }
+    }
+
+    // Generate single AI tweet
+    async function generateSingleTweet() {
+      showAlert('composeAlert', '<span class="spinner"></span> Generating...', 'success');
+      try {
+        const res = await fetch('/api/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ count: 1 }),
+        });
+        const data = await res.json();
+        if (data.tweets && data.tweets.length) {
+          document.getElementById('tweetText').value = data.tweets[0];
+          document.getElementById('tweetText').dispatchEvent(new Event('input'));
+          document.getElementById('composeAlert').innerHTML = '';
+        }
+      } catch (err) {
+        showAlert('composeAlert', 'Error: ' + err.message, 'error');
+      }
+    }
+
+    // Preview tweets
+    async function previewTweets() {
+      const area = document.getElementById('previewArea');
+      const list = document.getElementById('previewList');
+      area.classList.remove('hidden');
+      list.innerHTML = '<div class="loading"><span class="spinner"></span> AI is generating trending tweets...</div>';
+
+      try {
+        const res = await fetch('/api/preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ count: 4 }),
+        });
+        const data = await res.json();
+
+        if (data.tweets) {
+          list.innerHTML = data.tweets
+            .map(t => `<li class="preview-item">${escapeHtml(t)}</li>`)
+            .join('');
+        } else {
+          list.innerHTML = `<div class="alert alert-error">${data.error}</div>`;
+        }
+      } catch (err) {
+        list.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+      }
+    }
+
+    // Trigger batch
+    async function triggerBatch() {
+      if (!confirm('This will generate and post 4 tweets now. Continue?')) return;
+
+      const area = document.getElementById('previewArea');
+      const list = document.getElementById('previewList');
+      area.classList.remove('hidden');
+      list.innerHTML = '<div class="loading"><span class="spinner"></span> Generating and posting tweets...</div>';
+
+      try {
+        const res = await fetch('/api/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+
+        if (data.results) {
+          list.innerHTML = data.results
+            .map(r => `<li class="preview-item">
+              <span class="tweet-status ${r.status}">${r.status}</span>
+              ${escapeHtml(r.text)}
+            </li>`)
+            .join('');
+          loadStats();
+        } else {
+          list.innerHTML = `<div class="alert alert-error">${data.error}</div>`;
+        }
+      } catch (err) {
+        list.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+      }
+    }
+
+    // Load history
+    async function loadHistory() {
+      const container = document.getElementById('tweetHistory');
+      try {
+        const res = await fetch('/api/tweets?limit=50');
+        const data = await res.json();
+
+        if (!data.tweets || data.tweets.length === 0) {
+          container.innerHTML = '<p class="info-text">No tweets yet. Connect your account and start posting!</p>';
+          return;
+        }
+
+        container.innerHTML = `<ul class="tweet-list">${data.tweets.map(t => `
+          <li class="tweet-item">
+            <div class="tweet-content">${escapeHtml(t.content)}</div>
+            <div class="tweet-meta">
+              <span class="tweet-status ${t.status}">${t.status}</span>
+              <span>${t.batch_slot || 'manual'}</span>
+              <span>${new Date(t.created_at).toLocaleString()}</span>
+              ${t.error ? `<span style="color:#f4212e">${escapeHtml(t.error)}</span>` : ''}
+            </div>
+          </li>`).join('')}</ul>`;
+      } catch {
+        container.innerHTML = '<p class="info-text">Failed to load history</p>';
+      }
+    }
+
+    // Helpers
+    function showAlert(id, msg, type) {
+      document.getElementById(id).innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+      setTimeout(() => { document.getElementById(id).innerHTML = ''; }, 5000);
+    }
+
+    function escapeHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    // Init
+    checkStatus();
+    loadStats();
+  </script>
+</body>
+</html>
